@@ -1,0 +1,9 @@
+node_modules
+.output
+.nuxt
+.nitro
+.cache
+dist
+.env
+.DS_Store
+*.log

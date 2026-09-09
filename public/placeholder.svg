@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <rect width="400" height="400" fill="#f4f4f5"/>
+  <rect x="150" y="150" width="100" height="100" rx="24" fill="#fb923c" fill-opacity="0.2"/>
+  <path d="M200 165 C190 185 180 195 180 210 C180 225 190 235 200 235 C210 235 220 225 220 210 C220 195 210 185 200 165 Z" fill="#f97316"/>
+  <circle cx="200" cy="215" r="8" fill="#fdba74"/>
+  <text x="200" y="275" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#71717a" text-anchor="middle">KÈO NGON</text>
+  <text x="200" y="295" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="500" fill="#a1a1aa" text-anchor="middle">Shopee Deal</text>
+</svg>
