@@ -323,22 +323,22 @@ useHead({
             :alt="result.name || result.title"
             class="w-full sm:w-28 h-44 sm:h-28 object-contain sm:object-cover rounded-2xl bg-zinc-100 dark:bg-zinc-800 shrink-0 border border-zinc-200 dark:border-zinc-700 shadow-sm"
           />
-          <div class="space-y-2 flex-1 min-w-0">
-            <div class="flex items-center gap-2 flex-wrap text-xs">
-              <span class="inline-flex items-center gap-1.5 font-bold text-zinc-700 dark:text-zinc-300 bg-zinc-100 dark:bg-zinc-800 px-2.5 py-0.5 rounded-lg border border-zinc-200 dark:border-zinc-700">
+          <div class="space-y-3 sm:space-y-3.5 flex-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap text-xs sm:text-sm">
+              <span class="inline-flex items-center gap-1.5 font-bold text-zinc-700 dark:text-zinc-300 bg-zinc-100 dark:bg-zinc-800 px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700">
                 <Store class="w-3.5 h-3.5 text-orange-500" />
                 <span>{{ result.shopName || result.shop_name || 'Shopee Shop' }}</span>
               </span>
-              <span v-if="result.rating" class="flex items-center gap-1 text-amber-500 font-bold bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-lg border border-amber-200 dark:border-amber-900/50">
+              <span v-if="result.rating" class="flex items-center gap-1 text-amber-500 font-bold bg-amber-50 dark:bg-amber-950/40 px-2.5 py-1 rounded-lg border border-amber-200 dark:border-amber-900/50">
                 <Star class="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                 <span>{{ result.rating }}</span>
               </span>
-              <span v-if="result.sales" class="text-zinc-500 dark:text-zinc-400 text-xs">
+              <span v-if="result.sales" class="text-zinc-500 dark:text-zinc-400 font-medium">
                 Đã bán: <strong class="text-zinc-800 dark:text-zinc-200">{{ new Intl.NumberFormat('vi-VN').format(result.sales) }}</strong>
               </span>
             </div>
 
-            <h3 class="font-bold text-sm sm:text-base text-zinc-900 dark:text-white leading-snug">
+            <h3 class="font-bold text-base sm:text-lg text-zinc-900 dark:text-white leading-snug">
               {{ result.name || result.title }}
             </h3>
           </div>
@@ -347,28 +347,28 @@ useHead({
         <!-- 4-Box Price Benchmark Grid -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
           <div class="bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-900/50 rounded-2xl p-3.5 text-center">
-            <span class="text-[11px] text-orange-600 dark:text-orange-400 font-bold block mb-1">Giá Shop Hiện Tại</span>
+            <span class="text-xs text-orange-600 dark:text-orange-400 font-bold block mb-1">Giá Shop Hiện Tại</span>
             <div class="text-base sm:text-lg font-black text-red-600 dark:text-red-400 font-mono">
               {{ formatPrice(result.price || result.deal_price) }}
             </div>
           </div>
 
           <div class="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 rounded-2xl p-3.5 text-center">
-            <span class="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold block mb-1">Đáy 90 Ngày</span>
+            <span class="text-xs text-emerald-600 dark:text-emerald-400 font-bold block mb-1">Đáy 90 Ngày</span>
             <div class="text-base sm:text-lg font-black text-emerald-600 dark:text-emerald-400 font-mono">
               {{ formatPrice(result.minPrice || result.price) }}
             </div>
           </div>
 
           <div class="bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-3.5 text-center">
-            <span class="text-[11px] text-zinc-500 dark:text-zinc-400 font-bold block mb-1">Đỉnh 90 Ngày</span>
+            <span class="text-xs text-zinc-500 dark:text-zinc-400 font-bold block mb-1">Đỉnh 90 Ngày</span>
             <div class="text-base sm:text-lg font-black text-zinc-800 dark:text-zinc-200 font-mono">
               {{ formatPrice(result.maxPrice || result.price) }}
             </div>
           </div>
 
           <div class="bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700 rounded-2xl p-3.5 text-center">
-            <span class="text-[11px] text-zinc-500 dark:text-zinc-400 font-bold block mb-1">Trung Bình 90 Ngày</span>
+            <span class="text-xs text-zinc-500 dark:text-zinc-400 font-bold block mb-1">Trung Bình 90 Ngày</span>
             <div class="text-base sm:text-lg font-black text-zinc-800 dark:text-zinc-200 font-mono">
               {{ formatPrice(result.avgPrice || result.price) }}
             </div>
@@ -376,7 +376,7 @@ useHead({
         </div>
 
         <!-- Assessment Advice -->
-        <div class="p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-800/40 border border-zinc-200 dark:border-zinc-700/80 text-xs leading-relaxed space-y-1.5">
+        <div class="p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-800/40 border border-zinc-200 dark:border-zinc-700/80 text-xs sm:text-sm leading-relaxed space-y-1.5">
           <div class="font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
             <Info class="w-4 h-4 text-orange-500" />
             <span>Đánh giá từ KÈO NGON:</span>

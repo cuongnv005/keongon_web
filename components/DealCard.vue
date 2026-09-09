@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Flame, Star, ShoppingBag, Receipt, ArrowUpRight, Sparkles } from 'lucide-vue-next';
+import { Flame, Star, ArrowUpRight, Sparkles } from 'lucide-vue-next';
 
 interface Deal {
   id: string;
@@ -60,7 +60,7 @@ async function handleAffiliateClick() {
   <div class="group relative bg-white dark:bg-zinc-900/90 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 hover:border-orange-500/50 dark:hover:border-orange-500/50 shadow-sm hover:shadow-xl hover:shadow-orange-500/10 transition-all duration-300 flex flex-col overflow-hidden">
     
     <!-- Top Image Container -->
-    <div class="relative h-48 sm:h-auto sm:aspect-square w-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+    <div class="relative aspect-square w-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
       <NuxtLink :to="`/deals/${deal.id}`" class="block w-full h-full">
         <img 
           :src="deal.product_image_url || '/placeholder.svg'" 
@@ -73,39 +73,29 @@ async function handleAffiliateClick() {
       <!-- Discount Badge -->
       <div 
         v-if="discountPercent > 0"
-        class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-gradient-to-r from-orange-600 to-red-600 text-white font-extrabold text-[11px] shadow-md shadow-red-500/20 flex items-center gap-1"
+        class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-gradient-to-r from-orange-600 to-red-600 text-white font-extrabold text-xs shadow-md shadow-red-500/20 flex items-center gap-1"
       >
-        <Flame class="w-3 h-3 animate-bounce" />
+        <Flame class="w-3.5 h-3.5 animate-bounce" />
         <span>-{{ discountPercent }}%</span>
-      </div>
-
-      <!-- Evidence Icon Badge -->
-      <div 
-        v-if="deal.evidence_image_url"
-        class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-zinc-900/80 backdrop-blur-sm text-amber-300 font-semibold text-[10px] flex items-center gap-1 border border-zinc-700/50"
-        title="Đã đối chiếu bill giảm giá thực tế"
-      >
-        <Receipt class="w-3 h-3 text-amber-400" />
-        <span>Có Bill Sale</span>
       </div>
 
       <!-- Featured Pill -->
       <div 
         v-if="deal.is_featured"
-        class="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-md bg-amber-500 text-zinc-950 font-extrabold text-[10px] flex items-center gap-0.5 shadow-sm"
+        class="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-amber-500 text-zinc-950 font-extrabold text-xs flex items-center gap-1 shadow-sm"
       >
-        <Sparkles class="w-3 h-3" />
+        <Sparkles class="w-3.5 h-3.5" />
         <span>HOT DEAL</span>
       </div>
     </div>
 
     <!-- Body Content -->
-    <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+    <div class="p-3.5 sm:p-4 flex-1 flex flex-col justify-between gap-3">
       
       <div>
         <!-- Shop Info & Rating -->
-        <div class="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 mb-1.5">
-          <span class="truncate max-w-[140px] font-medium text-zinc-700 dark:text-zinc-300">
+        <div class="flex items-center justify-between text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 mb-2">
+          <span class="truncate max-w-[150px] font-medium text-zinc-700 dark:text-zinc-300">
             🏪 {{ deal.shop_name || 'Shopee Mall' }}
           </span>
           <div class="flex items-center gap-1 text-amber-500 font-semibold shrink-0">
@@ -117,21 +107,21 @@ async function handleAffiliateClick() {
 
         <!-- Title -->
         <NuxtLink :to="`/deals/${deal.id}`" class="block">
-          <h3 class="font-bold text-xs sm:text-sm text-zinc-800 dark:text-zinc-100 line-clamp-2 leading-snug group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">
+          <h3 class="font-bold text-sm text-zinc-800 dark:text-zinc-100 line-clamp-2 leading-snug group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">
             {{ deal.title }}
           </h3>
         </NuxtLink>
 
-        <!-- Voucher Tip Pill (if any) -->
-        <div v-if="deal.voucher_code || deal.voucher_guide" class="mt-2">
-          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-orange-50 dark:bg-orange-950/40 text-orange-600 dark:text-orange-400 text-[10px] font-semibold border border-orange-200 dark:border-orange-900/50 truncate max-w-full">
-            🏷️ {{ deal.voucher_code ? `Mã: ${deal.voucher_code}` : deal.voucher_guide }}
+        <!-- Voucher Code Pill (if any) -->
+        <div v-if="deal.voucher_code" class="mt-2">
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-orange-50 dark:bg-orange-950/40 text-orange-600 dark:text-orange-400 text-[11px] font-semibold border border-orange-200 dark:border-orange-900/50 truncate max-w-full">
+            🏷️ Mã: {{ deal.voucher_code }}
           </span>
         </div>
       </div>
 
       <!-- Pricing & Actions -->
-      <div class="pt-2 border-t border-zinc-100 dark:border-zinc-800/80">
+      <div class="pt-2.5 border-t border-zinc-100 dark:border-zinc-800/80">
         <div class="flex items-baseline justify-between gap-2 mb-2.5">
           <div>
             <div class="text-[10px] uppercase font-bold text-orange-600 dark:text-orange-400">
@@ -150,10 +140,10 @@ async function handleAffiliateClick() {
         </div>
 
         <!-- Action CTA Buttons -->
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
           <NuxtLink 
             :to="`/deals/${deal.id}`"
-            class="py-1.5 px-2 rounded-lg text-center text-xs font-semibold text-zinc-700 dark:text-zinc-300 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 transition-colors flex items-center justify-center gap-1"
+            class="py-2 sm:py-2.5 px-3 rounded-xl text-center text-xs font-semibold text-zinc-700 dark:text-zinc-300 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 transition-colors flex items-center justify-center gap-1.5"
           >
             <span>Chi tiết</span>
           </NuxtLink>
@@ -163,10 +153,10 @@ async function handleAffiliateClick() {
             target="_blank"
             rel="noopener nofollow"
             @click="handleAffiliateClick"
-            class="py-1.5 px-2 rounded-lg text-center text-xs font-bold text-white bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 shadow-sm shadow-orange-500/20 transition-all flex items-center justify-center gap-1"
+            class="py-2 sm:py-2.5 px-3 rounded-xl text-center text-xs font-bold text-white bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 shadow-sm shadow-orange-500/20 transition-all flex items-center justify-center gap-1.5"
           >
             <span>Mua ngay</span>
-            <ArrowUpRight class="w-3 h-3" />
+            <ArrowUpRight class="w-3.5 h-3.5" />
           </a>
         </div>
       </div>

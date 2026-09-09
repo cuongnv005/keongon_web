@@ -3,7 +3,6 @@ import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import DealCard from '~/components/DealCard.vue';
 import { 
-  Flame, 
   Sparkles, 
   SlidersHorizontal, 
   Search, 
@@ -61,7 +60,7 @@ const { data, pending, refresh } = await useAsyncData(
       {
         params: {
           page: currentPage.value,
-          limit: 18,
+          limit: 12,
           category: selectedCategory.value !== 'all' ? selectedCategory.value : undefined,
           sort: selectedSort.value,
           min_price: minPrice,
@@ -76,6 +75,27 @@ const { data, pending, refresh } = await useAsyncData(
 
 const deals = computed(() => data.value?.data?.items || []);
 const pagination = computed(() => data.value?.data?.pagination || { page: 1, total_pages: 1, total: 0 });
+
+watch(() => route.query.page, (newPage) => {
+  if (newPage) {
+    currentPage.value = parseInt(newPage as string, 10) || 1;
+  }
+});
+
+const displayedPages = computed(() => {
+  const total = pagination.value.total_pages;
+  const current = currentPage.value;
+  if (total <= 6) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  if (current <= 3) {
+    return [1, 2, 3, 4, '...', total];
+  }
+  if (current >= total - 2) {
+    return [1, '...', total - 3, total - 2, total - 1, total];
+  }
+  return [1, '...', current - 1, current, current + 1, '...', total];
+});
 
 function updateFilters() {
   router.push({
@@ -108,7 +128,8 @@ function selectSort(sortKey: string) {
   updateFilters();
 }
 
-function goToPage(p: number) {
+function goToPage(p: number | string) {
+  if (typeof p !== 'number') return;
   if (p >= 1 && p <= pagination.value.total_pages) {
     currentPage.value = p;
     updateFilters();
@@ -133,39 +154,32 @@ useHead({
         <!-- Pill Tag -->
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-100 dark:bg-orange-950/60 border border-orange-200 dark:border-orange-800/80 text-orange-700 dark:text-orange-400 font-bold text-xs mb-4 shadow-sm">
           <Zap class="w-3.5 h-3.5 fill-orange-500 text-orange-500" />
-          <span>Deal Thật — Giá Sau Mã — Có Bill Đối Chiếu</span>
+          <span>Deal Thật — Giá Sau Mã — Xác minh tin cậy</span>
         </div>
 
         <!-- Headline -->
-        <h1 class="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-zinc-900 dark:text-white max-w-3xl mx-auto leading-tight mb-4">
-          Săn Kèo Shopee <span class="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 bg-clip-text text-transparent">Cực Rẻ</span> Không Lo Thổi Giá
+        <h1 class="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-zinc-900 dark:text-white max-w-3xl mx-auto leading-tight mb-8">
+          Săn Kèo Shopee <span class="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 bg-clip-text text-transparent">Cực Rẻ</span> <br />
+          Không Lo Thổi Giá
         </h1>
-
-        <p class="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 max-w-2xl mx-auto mb-8">
-          Mỗi deal đều được Admin kiểm duyệt đối chiếu bill giảm giá thực tế từ các hội săn mã và soi lịch sử giá 30 ngày của Shop.
-        </p>
 
         <!-- Quick Features Bar -->
         <div class="flex flex-wrap items-center justify-center gap-4 sm:gap-8 text-xs font-semibold text-zinc-600 dark:text-zinc-400">
           <div class="flex items-center gap-1.5">
             <ShieldCheck class="w-4 h-4 text-emerald-500" />
-            <span>Đối chiếu Bill Telegram</span>
+            <span>Xác minh độ tin cậy</span>
           </div>
           <div class="flex items-center gap-1.5">
             <Sparkles class="w-4 h-4 text-amber-500" />
             <span>Soi Lịch Sử Giá 30 Ngày</span>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <Flame class="w-4 h-4 text-orange-500" />
-            <span>Hướng Dẫn Áp Mã Video/Live</span>
           </div>
         </div>
 
       </div>
     </section>
 
-    <!-- Main Container -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Controls Container (Categories & Filters) -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
       
       <!-- Category Tabs (Horizontal Scrollable) -->
       <div class="flex items-center gap-2 overflow-x-auto pb-3 mb-6 no-scrollbar">
@@ -243,16 +257,21 @@ useHead({
         </button>
       </div>
 
+    </div>
+
+    <!-- Deals Container (Compact 4-column grid) -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+
       <!-- Deal Grid -->
-      <div v-if="pending" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4 sm:gap-6">
-        <div v-for="i in 12" :key="i" class="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-3 animate-pulse space-y-3">
+      <div v-if="pending" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-7">
+        <div v-for="i in 12" :key="i" class="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-4 animate-pulse space-y-4">
           <div class="aspect-square bg-zinc-200 dark:bg-zinc-800 rounded-xl"></div>
-          <div class="h-3 bg-zinc-200 dark:bg-zinc-800 rounded w-3/4"></div>
-          <div class="h-4 bg-zinc-200 dark:bg-zinc-800 rounded w-1/2"></div>
+          <div class="h-4 bg-zinc-200 dark:bg-zinc-800 rounded w-3/4"></div>
+          <div class="h-6 bg-zinc-200 dark:bg-zinc-800 rounded w-1/2"></div>
         </div>
       </div>
 
-      <div v-else-if="deals.length > 0" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4 sm:gap-6">
+      <div v-else-if="deals.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-7">
         <DealCard 
           v-for="deal in deals" 
           :key="deal.id" 
@@ -278,30 +297,48 @@ useHead({
       </div>
 
       <!-- Pagination Controls -->
-      <div v-if="pagination.total_pages > 1" class="mt-12 flex items-center justify-center gap-2">
+      <div v-if="pagination.total_pages > 1" class="mt-12 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+        <!-- Previous Page Button -->
         <button 
           @click="goToPage(currentPage - 1)"
           :disabled="currentPage <= 1"
-          class="p-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 disabled:opacity-40 disabled:cursor-not-allowed hover:border-orange-500 transition-colors"
+          class="p-2 sm:px-3 sm:py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 disabled:opacity-40 disabled:cursor-not-allowed hover:border-orange-500 transition-colors flex items-center gap-1 text-xs font-semibold cursor-pointer"
+          title="Trang trước"
         >
           <ChevronLeft class="w-4 h-4" />
+          <span class="hidden sm:inline">Trước</span>
         </button>
 
-        <div class="flex items-center gap-1.5 text-xs font-bold">
-          <span class="px-3 py-1.5 rounded-lg bg-orange-500 text-white">
-            {{ currentPage }}
+        <!-- Numbered Page Buttons -->
+        <template v-for="(p, idx) in displayedPages" :key="idx">
+          <span 
+            v-if="p === '...'" 
+            class="px-2 py-1.5 text-xs text-zinc-400 font-bold"
+          >
+            ...
           </span>
-          <span class="text-zinc-400">/</span>
-          <span class="px-2 py-1 text-zinc-500 dark:text-zinc-400">
-            {{ pagination.total_pages }}
-          </span>
-        </div>
+          <button
+            v-else
+            @click="goToPage(p)"
+            :class="[
+              'min-w-[36px] h-9 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center',
+              currentPage === p
+                ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-md shadow-orange-500/25'
+                : 'border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:border-orange-400 hover:text-orange-500 dark:hover:border-zinc-700'
+            ]"
+          >
+            {{ p }}
+          </button>
+        </template>
 
+        <!-- Next Page Button -->
         <button 
           @click="goToPage(currentPage + 1)"
           :disabled="currentPage >= pagination.total_pages"
-          class="p-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 disabled:opacity-40 disabled:cursor-not-allowed hover:border-orange-500 transition-colors"
+          class="p-2 sm:px-3 sm:py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 disabled:opacity-40 disabled:cursor-not-allowed hover:border-orange-500 transition-colors flex items-center gap-1 text-xs font-semibold cursor-pointer"
+          title="Trang sau"
         >
+          <span class="hidden sm:inline">Sau</span>
           <ChevronRight class="w-4 h-4" />
         </button>
       </div>

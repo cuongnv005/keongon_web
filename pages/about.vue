@@ -31,7 +31,7 @@ useHead({
           <div class="bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-900/50 p-4 rounded-2xl space-y-2">
             <div class="flex items-center gap-2 font-bold text-orange-600 dark:text-orange-400">
               <ShieldCheck class="w-5 h-5" />
-              <span>Có Bill Đối Chiếu</span>
+              <span>Xác minh tin cậy</span>
             </div>
             <p class="text-xs text-zinc-500 dark:text-zinc-400">
               Mỗi deal đều được đối chiếu bằng chứng mua hàng thực tế từ các cộng đồng săn mã uy tín.

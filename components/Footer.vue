@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Flame, ShieldCheck, HelpCircle, FileText, Lock, ExternalLink } from 'lucide-vue-next';
+import { Flame, ShieldCheck, HelpCircle, FileText, Lock } from 'lucide-vue-next';
 </script>
 
 <template>
@@ -30,27 +30,27 @@ import { Flame, ShieldCheck, HelpCircle, FileText, Lock, ExternalLink } from 'lu
           <ul class="space-y-2">
             <li>
               <NuxtLink to="/?category=phu-kien-cong-nghe" class="hover:text-orange-400 transition-colors">
-                🔌 Phụ Kiện & Cáp Sạc
+                Phụ Kiện & Cáp Sạc
               </NuxtLink>
             </li>
             <li>
               <NuxtLink to="/?category=audio" class="hover:text-orange-400 transition-colors">
-                🎧 Tai Nghe & Âm Thanh
+                Tai Nghe & Âm Thanh
               </NuxtLink>
             </li>
             <li>
               <NuxtLink to="/?category=pc-laptop" class="hover:text-orange-400 transition-colors">
-                💻 Góc Setup & Máy Tính
+                Góc Setup & Máy Tính
               </NuxtLink>
             </li>
             <li>
               <NuxtLink to="/?category=smart-home" class="hover:text-orange-400 transition-colors">
-                🏠 Smart Home & Gia Dụng
+                Smart Home & Gia Dụng
               </NuxtLink>
             </li>
             <li>
               <NuxtLink to="/?category=gaming" class="hover:text-orange-400 transition-colors">
-                🎮 Thiết Bị Gaming
+                Thiết Bị Gaming
               </NuxtLink>
             </li>
           </ul>
@@ -61,25 +61,23 @@ import { Flame, ShieldCheck, HelpCircle, FileText, Lock, ExternalLink } from 'lu
           <h4 class="text-white font-semibold text-sm mb-3">Công Cụ & Hệ Thống</h4>
           <ul class="space-y-2">
             <li>
-              <NuxtLink to="/soi-gia" class="hover:text-orange-400 transition-colors flex items-center gap-1">
-                <span>🔍 Công cụ Soi Giá Shopee</span>
+              <NuxtLink to="/soi-gia" class="hover:text-orange-400 transition-colors">
+                Công cụ Soi Giá Shopee
               </NuxtLink>
             </li>
             <li>
-              <a href="https://techdeal.io.vn" target="_blank" rel="noopener" class="hover:text-orange-400 transition-colors flex items-center gap-1">
-                <span>TechDeal.io.vn (Tin tức Công nghệ)</span>
-                <ExternalLink class="w-3 h-3 text-zinc-500" />
+              <a href="https://techdeal.io.vn" target="_blank" rel="noopener" class="hover:text-orange-400 transition-colors">
+                TechDeal.io.vn (Tin tức Công nghệ)
               </a>
             </li>
             <li>
-              <a href="https://techdeal.io.vn/giveaway" target="_blank" rel="noopener" class="hover:text-orange-400 transition-colors flex items-center gap-1">
-                <span>Giveaway & App Bản Quyền</span>
-                <ExternalLink class="w-3 h-3 text-zinc-500" />
+              <a href="https://techdeal.io.vn/giveaway" target="_blank" rel="noopener" class="hover:text-orange-400 transition-colors">
+                Giveaway & App Bản Quyền
               </a>
             </li>
             <li>
               <a href="https://apps.apple.com" target="_blank" rel="noopener" class="hover:text-orange-400 transition-colors">
-                📱 Ứng dụng iOS / Android
+                Ứng dụng iOS / Android
               </a>
             </li>
           </ul>

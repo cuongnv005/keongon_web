@@ -16,7 +16,10 @@ import {
   Eye, 
   Sparkles,
   TrendingUp,
-  Info
+  Info,
+  Lightbulb,
+  ZoomIn,
+  X
 } from 'lucide-vue-next';
 import { Chart, registerables } from 'chart.js';
 
@@ -27,6 +30,55 @@ if (import.meta.client) {
 const route = useRoute();
 const config = useRuntimeConfig();
 const id = route.params.id as string;
+
+const isEvidenceModalOpen = ref(false);
+
+function openEvidenceModal() {
+  isEvidenceModalOpen.value = true;
+  if (import.meta.client) {
+    document.body.style.overflow = 'hidden';
+  }
+}
+
+function closeEvidenceModal() {
+  isEvidenceModalOpen.value = false;
+  if (import.meta.client) {
+    document.body.style.overflow = '';
+  }
+}
+
+const categoryMap: Record<string, string> = {
+  'phu-kien-cong-nghe': 'Phụ Kiện & Cáp',
+  'audio': 'Tai Nghe & Âm Thanh',
+  'pc-laptop': 'Góc Setup & PC',
+  'smart-home': 'Smart Home',
+  'gaming': 'Gaming Hub',
+  'thoi-trang-lifestyle': 'Thời Trang & Đời Sống',
+};
+
+function getCategoryName(slug?: string) {
+  if (!slug) return 'Danh mục';
+  return categoryMap[slug] || slug;
+}
+
+function handleKeyDown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && isEvidenceModalOpen.value) {
+    closeEvidenceModal();
+  }
+}
+
+onMounted(() => {
+  if (import.meta.client) {
+    window.addEventListener('keydown', handleKeyDown);
+  }
+});
+
+onBeforeUnmount(() => {
+  if (import.meta.client) {
+    window.removeEventListener('keydown', handleKeyDown);
+    document.body.style.overflow = '';
+  }
+});
 
 const copiedVoucher = ref(false);
 const chartCanvasRef = ref<HTMLCanvasElement | null>(null);
@@ -334,14 +386,14 @@ useHead({
     <div v-else>
       
       <!-- Breadcrumb -->
-      <nav class="flex items-center gap-2 text-xs text-zinc-500 mb-6">
-        <NuxtLink to="/" class="hover:text-orange-500">Trang chủ</NuxtLink>
-        <span>/</span>
-        <NuxtLink :to="`/?category=${deal.category_slug}`" class="hover:text-orange-500">
-          {{ deal.category_slug }}
+      <nav class="flex items-center gap-1.5 sm:gap-2 text-xs text-zinc-500 mb-6 overflow-hidden whitespace-nowrap">
+        <NuxtLink to="/" class="hover:text-orange-500 shrink-0 whitespace-nowrap font-medium">Trang chủ</NuxtLink>
+        <span class="shrink-0 text-zinc-400">/</span>
+        <NuxtLink :to="`/?category=${deal.category_slug}`" class="hover:text-orange-500 shrink-0 whitespace-nowrap font-medium">
+          {{ getCategoryName(deal.category_slug) }}
         </NuxtLink>
-        <span>/</span>
-        <span class="text-zinc-800 dark:text-zinc-200 truncate max-w-[200px] sm:max-w-md">{{ deal.title }}</span>
+        <span class="shrink-0 text-zinc-400">/</span>
+        <span class="text-zinc-800 dark:text-zinc-200 truncate font-semibold min-w-0 flex-1">{{ deal.title }}</span>
       </nav>
 
       <!-- Top Section: Dual-Image Left + Info Right -->
@@ -441,19 +493,19 @@ useHead({
                 </div>
               </div>
 
-              <div class="text-left sm:text-right space-y-1">
-                <div class="text-xs text-zinc-500 dark:text-zinc-400">
-                  Giá shop ngày thường: <span class="line-through font-semibold text-zinc-600 dark:text-zinc-300">{{ formatPrice(deal.original_price) }}</span>
+              <div class="text-left sm:text-right space-y-1.5 sm:self-center">
+                <div class="text-sm sm:text-base text-zinc-500 dark:text-zinc-400">
+                  Giá shop ngày thường: <span class="line-through font-bold text-zinc-700 dark:text-zinc-300">{{ formatPrice(deal.original_price) }}</span>
                 </div>
-                <div v-if="savingsAmount > 0" class="text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                  Tiết kiệm được: {{ formatPrice(savingsAmount) }}
+                <div v-if="savingsAmount > 0" class="text-sm sm:text-base font-bold text-emerald-600 dark:text-emerald-400">
+                  Tiết kiệm được: <span class="font-extrabold text-base sm:text-lg text-emerald-600 dark:text-emerald-400">{{ formatPrice(savingsAmount) }}</span>
                 </div>
               </div>
             </div>
 
             <!-- Reference 30 Days Price Bar (if available) -->
             <div v-if="deal.avg_price_30d" class="pt-4 border-t border-orange-200/60 dark:border-orange-900/40 text-xs">
-              <div class="flex justify-between text-zinc-500 mb-1">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-zinc-500 mb-1">
                 <span>Giá TB 30 ngày qua: <strong class="text-zinc-800 dark:text-zinc-200">{{ formatPrice(deal.avg_price_30d) }}</strong></span>
                 <span class="text-emerald-600 dark:text-emerald-400 font-bold">✓ Đã kiểm tra độ tin cậy</span>
               </div>
@@ -462,15 +514,18 @@ useHead({
           </div>
 
           <!-- Voucher Guide & Voucher Code Box -->
-          <div v-if="deal.voucher_code || deal.voucher_guide" class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-3">
-            <h3 class="font-bold text-sm text-zinc-800 dark:text-zinc-100 flex items-center gap-1.5">
+          <div v-if="deal.voucher_code || deal.voucher_guide" class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-3.5 shadow-sm">
+            <h3 class="font-bold text-sm sm:text-base text-zinc-800 dark:text-zinc-100 flex items-center gap-1.5">
               <Sparkles class="w-4 h-4 text-amber-500" />
               <span>Mẹo Săn Sale & Áp Mã Giảm Giá:</span>
             </h3>
 
-            <p v-if="deal.voucher_guide" class="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed bg-zinc-50 dark:bg-zinc-800/60 p-3 rounded-xl border border-zinc-100 dark:border-zinc-700/60">
-              {{ deal.voucher_guide }}
-            </p>
+            <!-- Guide Text -->
+            <div v-if="deal.voucher_guide" class="bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-100 dark:border-zinc-700/60 p-3 sm:p-3.5 rounded-xl">
+              <p class="text-xs sm:text-sm font-medium text-zinc-700 dark:text-zinc-200 leading-relaxed whitespace-pre-line">
+                {{ deal.voucher_guide }}
+              </p>
+            </div>
 
             <!-- 1-Click Copy Voucher Button -->
             <div v-if="deal.voucher_code" class="flex items-center gap-3 bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-900/60 rounded-xl p-3">
@@ -501,19 +556,24 @@ useHead({
               rel="noopener nofollow"
               @click="handleAffiliateClick"
               :class="[
-                'w-full py-4 px-6 rounded-2xl text-white font-black text-base sm:text-lg shadow-xl transition-all flex items-center justify-center gap-2',
+                'w-full py-4 px-6 rounded-2xl text-white font-black text-base sm:text-lg shadow-xl transition-all flex items-center justify-between gap-3',
                 isExpired 
                   ? 'bg-zinc-600 hover:bg-zinc-700 shadow-zinc-600/20' 
                   : 'bg-gradient-to-r from-orange-500 via-orange-600 to-red-600 hover:from-orange-600 hover:to-red-700 shadow-orange-500/25 hover:shadow-orange-500/40 hover:scale-[1.01]'
               ]"
             >
-              <span v-if="isExpired">🛒 XEM SẢN PHẨM TẠI SHOPEE (ĐÃ HẾT HẠN)</span>
-              <span v-else>🛒 MUA NGAY TẠI SHOPEE (GIÁ {{ formatPrice(deal.deal_price) }})</span>
-              <ArrowUpRight class="w-5 h-5" />
+              <span v-if="isExpired" class="text-left">
+                XEM SẢN PHẨM TẠI SHOPEE <br class="sm:hidden" />
+                <span>(ĐÃ HẾT HẠN)</span>
+              </span>
+              <span v-else class="text-left">
+                MUA NGAY TẠI SHOPEE <br class="sm:hidden" />
+                <span>(GIÁ {{ formatPrice(deal.deal_price) }})</span>
+              </span>
+              <div class="w-8 h-8 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center shrink-0">
+                <ArrowUpRight class="w-5 h-5 text-white" />
+              </div>
             </a>
-            <p class="text-center text-[11px] text-zinc-400 mt-2">
-              Bấm vào nút trên sẽ tự động mở ứng dụng Shopee trên điện thoại của bạn
-            </p>
           </div>
 
           <!-- Meta Footnote -->
@@ -532,6 +592,57 @@ useHead({
 
       </div>
 
+      <!-- Section: Ảnh Minh Chứng Săn Sale -->
+      <section v-if="deal.evidence_image_url" class="mb-12 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl p-6 sm:p-8 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5 pb-4 border-b border-zinc-100 dark:border-zinc-800">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center font-bold">
+              <Receipt class="w-5 h-5" />
+            </div>
+            <div>
+              <h3 class="text-base sm:text-lg font-black text-zinc-900 dark:text-white">
+                Ảnh Minh Chứng Săn Deal
+              </h3>
+            </div>
+          </div>
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-bold self-start sm:self-auto">
+            <ShieldCheck class="w-4 h-4" />
+            <span>Đã xác thực</span>
+          </div>
+        </div>
+
+        <div 
+          @click="openEvidenceModal"
+          class="relative group cursor-pointer flex justify-center bg-transparent sm:bg-zinc-50 dark:sm:bg-zinc-950/60 rounded-2xl p-0 sm:p-6 border-0 sm:border border-zinc-100 dark:border-zinc-800/80 overflow-hidden"
+          title="Bấm để phóng to ảnh minh chứng"
+        >
+          <img 
+            :src="deal.evidence_image_url" 
+            alt="Ảnh minh chứng bill săn sale" 
+            class="max-h-[600px] w-full sm:w-auto max-w-full rounded-2xl object-contain shadow-md border border-zinc-200/60 dark:border-zinc-800 group-hover:scale-[1.01] transition-transform duration-300"
+          />
+
+          <!-- Desktop Hover Overlay -->
+          <div class="hidden sm:flex absolute inset-0 bg-black/45 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-all duration-200 items-center justify-center gap-2 rounded-2xl">
+            <div class="px-4 py-2.5 rounded-xl bg-black/80 backdrop-blur-md text-white font-bold text-xs flex items-center gap-2 shadow-2xl border border-white/20 scale-95 group-hover:scale-100 transition-transform">
+              <ZoomIn class="w-4 h-4 text-orange-400" />
+              <span>Bấm để phóng to ảnh</span>
+            </div>
+          </div>
+
+          <!-- Mobile Floating Zoom Button (Always visible on mobile top-right) -->
+          <button
+            type="button"
+            @click.stop="openEvidenceModal"
+            class="sm:hidden absolute top-3 right-3 px-3 py-1.5 rounded-xl bg-black/80 backdrop-blur-md text-white text-xs font-bold flex items-center gap-1.5 shadow-xl border border-white/20 active:scale-95 cursor-pointer"
+            aria-label="Phóng to ảnh minh chứng"
+          >
+            <ZoomIn class="w-3.5 h-3.5 text-orange-400" />
+            <span>Phóng to</span>
+          </button>
+        </div>
+      </section>
+
       <!-- Section: Lịch Sử Giá Niêm Yết 90 Ngày -->
       <section class="mb-12 space-y-6">
         <!-- STATS & INSIGHTS CARD -->
@@ -545,9 +656,6 @@ useHead({
                 <h3 class="text-base sm:text-lg font-black text-zinc-900 dark:text-white">
                   Lịch Sử Giá Niêm Yết 90 Ngày
                 </h3>
-                <p class="text-xs text-zinc-500 dark:text-zinc-400">
-                  Phân tích biến động giá niêm yết của shop để phát hiện nâng giá ảo trước ngày sale
-                </p>
               </div>
             </div>
 
@@ -609,37 +717,6 @@ useHead({
         </div>
       </section>
 
-      <!-- Section: Ảnh Minh Chứng Săn Sale -->
-      <section v-if="deal.evidence_image_url" class="mb-12 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl p-6 sm:p-8 shadow-sm">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5 pb-4 border-b border-zinc-100 dark:border-zinc-800">
-          <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center font-bold">
-              <Receipt class="w-5 h-5" />
-            </div>
-            <div>
-              <h3 class="text-base sm:text-lg font-black text-zinc-900 dark:text-white">
-                Ảnh Minh Chứng Săn Deal
-              </h3>
-              <p class="text-xs text-zinc-500 dark:text-zinc-400">
-                Bill đặt hàng hoặc bằng chứng áp mã giảm giá thành công thực tế
-              </p>
-            </div>
-          </div>
-          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-bold self-start sm:self-auto">
-            <ShieldCheck class="w-4 h-4" />
-            <span>Đã xác thực</span>
-          </div>
-        </div>
-
-        <div class="flex justify-center bg-zinc-50 dark:bg-zinc-950/60 rounded-2xl p-4 sm:p-6 border border-zinc-100 dark:border-zinc-800/80">
-          <img 
-            :src="deal.evidence_image_url" 
-            alt="Ảnh minh chứng bill săn sale" 
-            class="max-h-[600px] w-auto max-w-full rounded-2xl object-contain shadow-md border border-zinc-200/60 dark:border-zinc-800"
-          />
-        </div>
-      </section>
-
       <!-- Bottom Related Deals -->
       <section v-if="relatedDeals.length > 0" class="pt-12 border-t border-zinc-200 dark:border-zinc-800">
         <div class="flex items-center justify-between mb-6">
@@ -652,7 +729,7 @@ useHead({
           </NuxtLink>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7 sm:gap-8">
           <DealCard 
             v-for="rel in relatedDeals" 
             :key="rel.id" 
@@ -662,6 +739,46 @@ useHead({
       </section>
 
     </div>
+
+    <!-- Evidence Image Lightbox Modal -->
+    <Teleport to="body">
+      <Transition
+        enter-active-class="transition-opacity duration-200 ease-out"
+        enter-from-class="opacity-0"
+        enter-to-class="opacity-100"
+        leave-active-class="transition-opacity duration-150 ease-in"
+        leave-from-class="opacity-100"
+        leave-to-class="opacity-0"
+      >
+        <div 
+          v-if="isEvidenceModalOpen" 
+          class="fixed inset-0 z-[9999] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
+          @click.self="closeEvidenceModal"
+        >
+          <!-- Close Button -->
+          <button 
+            @click="closeEvidenceModal" 
+            class="absolute top-4 right-4 sm:top-6 sm:right-6 w-11 h-11 rounded-full bg-zinc-900/90 hover:bg-zinc-800 text-white flex items-center justify-center transition-transform hover:scale-110 active:scale-95 border border-zinc-700/60 shadow-xl cursor-pointer z-10"
+            title="Đóng (Esc)"
+          >
+            <X class="w-6 h-6" />
+          </button>
+
+          <!-- Lightbox Content Container -->
+          <div class="relative max-w-5xl max-h-[90vh] flex flex-col items-center justify-center">
+            <img 
+              :src="deal.evidence_image_url" 
+              alt="Ảnh minh chứng bill săn sale phóng to" 
+              class="max-h-[85vh] max-w-full w-auto object-contain rounded-2xl shadow-2xl border border-white/10"
+              @click.stop
+            />
+            <p class="text-xs text-zinc-400 mt-3 font-medium text-center hidden sm:block">
+              Nhấn phím <kbd class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 font-mono text-[10px]">Esc</kbd> hoặc bấm ra ngoài để đóng
+            </p>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
 
   </div>
 </template>
