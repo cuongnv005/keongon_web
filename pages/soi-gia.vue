@@ -57,12 +57,18 @@ function renderPriceChart(history: Array<{ date: string; price: string | number 
   const ctx = chartCanvasRef.value.getContext('2d');
   if (!ctx) return;
 
-  if (!history || history.length === 0) {
+  // Lọc chỉ lấy các ngày có giá hợp lệ (> 0), loại bỏ ngày chưa có dữ liệu hoặc giá bằng 0
+  const validHistory = (history || []).filter(p => {
+    const price = Number(p.price);
+    return !isNaN(price) && price > 0 && p.date;
+  });
+
+  if (validHistory.length === 0) {
     // Render placeholder chart
     chartInstance = new Chart(ctx, {
       type: 'line',
       data: {
-        labels: ['90 ngày trước', '45 ngày trước', 'Hôm nay'],
+        labels: ['90 ngày trước', '45 ngày trước', 'Gần nhất'],
         datasets: [{
           data: [result.value?.price || 0, result.value?.price || 0, result.value?.price || 0],
           borderColor: '#94a3b8',
@@ -87,7 +93,7 @@ function renderPriceChart(history: Array<{ date: string; price: string | number 
     return;
   }
 
-  const sortedHistory = [...history].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  const sortedHistory = [...validHistory].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   const labels = sortedHistory.map(p => {
     const parts = p.date.split('-');
     return parts.length === 3 ? `${parts[2]}/${parts[1]}` : p.date;

@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { ref, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '~/stores/auth';
 import { Flame, Lock, User, ArrowRight, Eye, EyeOff } from 'lucide-vue-next';
 
 const authStore = useAuthStore();
 const router = useRouter();
+const route = useRoute();
+const config = useRuntimeConfig();
 
 const username = ref('');
 const password = ref('');
@@ -36,6 +38,91 @@ async function handleLogin() {
   }
 }
 
+async function handleGoogleCredential(response: any) {
+  const idToken = response.credential;
+  if (!idToken) return;
+
+  loading.value = true;
+  errorMsg.value = '';
+
+  const res = await authStore.loginWithGoogle(idToken);
+  loading.value = false;
+
+  if (res.success) {
+    if (authStore.isAdmin) {
+      await navigateTo('/admin/deals');
+    } else {
+      await navigateTo('/');
+    }
+  } else {
+    errorMsg.value = res.message || 'Đăng nhập Google thất bại. Vui lòng thử lại!';
+  }
+}
+
+onMounted(() => {
+  // 1. Kiểm tra nếu backend redirect về kèm token
+  const token = route.query.token as string;
+  const userId = route.query.userId as string;
+  const usernameParam = route.query.username as string;
+  const roleParam = (route.query.role as string) || 'user';
+  const emailParam = (route.query.email as string) || '';
+
+  if (token && userId && usernameParam) {
+    try {
+      const decodedUsername = decodeURIComponent(usernameParam).replace(/\+/g, ' ');
+      authStore.setAuth(token, {
+        id: userId,
+        username: decodedUsername,
+        email: emailParam,
+        role: roleParam,
+      });
+      navigateTo(authStore.isAdmin ? '/admin/deals' : '/');
+      return;
+    } catch (e) {
+      console.error('Lỗi xử lý Google token từ URL:', e);
+    }
+  }
+
+  // 2. Load Google Identity Services SDK
+  if (import.meta.client) {
+    const existingScript = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
+    const initGoogle = () => {
+      const g = (window as any).google;
+      if (g && config.public.googleClientId) {
+        g.accounts.id.initialize({
+          client_id: config.public.googleClientId,
+          callback: handleGoogleCredential,
+          auto_select: false,
+        });
+
+        const btnEl = document.getElementById('google-btn-container');
+        if (btnEl) {
+          const parentWidth = btnEl.offsetWidth || btnEl.clientWidth || 340;
+          g.accounts.id.renderButton(btnEl, {
+            theme: 'outline',
+            size: 'large',
+            width: Math.max(200, Math.min(380, parentWidth)),
+            text: 'continue_with',
+            shape: 'rectangular',
+            logo_alignment: 'left',
+          });
+        }
+      }
+    };
+
+    if (!existingScript) {
+      const script = document.createElement('script');
+      script.src = 'https://accounts.google.com/gsi/client';
+      script.async = true;
+      script.defer = true;
+      script.onload = initGoogle;
+      document.head.appendChild(script);
+    } else {
+      initGoogle();
+    }
+  }
+});
+
 useHead({
   title: 'Đăng Nhập Tài Khoản — KÈO NGON & TechDeal',
 });
@@ -54,6 +141,19 @@ useHead({
         <p class="text-xs text-zinc-500 dark:text-zinc-400">
           Sử dụng chung tài khoản với hệ thống <strong class="text-orange-600 dark:text-orange-400">TechDeal.io.vn</strong>
         </p>
+      </div>
+
+      <!-- Google Sign-In Button -->
+      <div class="space-y-3">
+        <div id="google-btn-container" class="w-full flex justify-center min-h-[44px]"></div>
+
+        <!-- Divider -->
+        <div class="relative flex items-center justify-center">
+          <div class="border-t border-zinc-200 dark:border-zinc-800 w-full"></div>
+          <span class="bg-white dark:bg-zinc-900 px-3 text-[11px] font-bold uppercase tracking-wider text-zinc-400 absolute">
+            hoặc với email
+          </span>
+        </div>
       </div>
 
       <!-- Form -->
@@ -129,3 +229,4 @@ useHead({
     </div>
   </div>
 </template>
+

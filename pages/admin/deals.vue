@@ -18,12 +18,41 @@ import {
   RefreshCw, 
   X, 
   Check,
-  Clock
+  Clock,
+  Copy,
+  Link2
 } from 'lucide-vue-next';
 
 const authStore = useAuthStore();
 const router = useRouter();
 const config = useRuntimeConfig();
+
+const copiedId = ref<string | null>(null);
+function copyShortUrl(d: any) {
+  if (import.meta.client) {
+    const slug = d.item_id || d.id;
+    const shortUrl = `${window.location.origin}/${slug}`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(shortUrl).then(() => {
+        copiedId.value = d.id;
+        setTimeout(() => {
+          copiedId.value = null;
+        }, 2000);
+      });
+    } else {
+      const textarea = document.createElement('textarea');
+      textarea.value = shortUrl;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      copiedId.value = d.id;
+      setTimeout(() => {
+        copiedId.value = null;
+      }, 2000);
+    }
+  }
+}
 
 // Guard check
 onMounted(() => {
@@ -480,7 +509,12 @@ useHead({
             <tr 
               v-for="d in deals" 
               :key="d.id"
-              class="hover:bg-zinc-50/80 dark:hover:bg-zinc-800/30 transition-colors"
+              :class="[
+                'transition-colors',
+                (d.status === 'EXPIRED' || (d.expires_at && new Date(d.expires_at).getTime() <= Date.now())) 
+                  ? 'opacity-75 bg-zinc-50/60 dark:bg-zinc-900/30 hover:opacity-100 hover:bg-zinc-100/50 dark:hover:bg-zinc-800/40' 
+                  : 'hover:bg-zinc-50/80 dark:hover:bg-zinc-800/30'
+              ]"
             >
               <!-- Product -->
               <td class="py-3 px-4 max-w-xs">
@@ -488,7 +522,10 @@ useHead({
                   <img 
                     :src="d.product_image_url || '/placeholder.svg'" 
                     :alt="d.title"
-                    class="w-12 h-12 rounded-xl object-cover bg-zinc-100 dark:bg-zinc-800 shrink-0 border border-zinc-200 dark:border-zinc-700"
+                    :class="[
+                      'w-12 h-12 rounded-xl object-cover bg-zinc-100 dark:bg-zinc-800 shrink-0 border border-zinc-200 dark:border-zinc-700 transition-all',
+                      (d.status === 'EXPIRED' || (d.expires_at && new Date(d.expires_at).getTime() <= Date.now())) ? 'grayscale' : ''
+                    ]"
                   />
                   <div class="truncate">
                     <a :href="d.affiliate_url" target="_blank" class="font-bold text-zinc-800 dark:text-zinc-100 hover:text-orange-500 line-clamp-1">
@@ -562,6 +599,19 @@ useHead({
 
               <!-- Actions -->
               <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+                <button
+                  @click="copyShortUrl(d)"
+                  :class="[
+                    'p-2 rounded-lg transition-colors cursor-pointer',
+                    copiedId === d.id 
+                      ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400' 
+                      : 'bg-orange-50 dark:bg-orange-950/40 hover:bg-orange-100 text-orange-600 dark:text-orange-400'
+                  ]"
+                  :title="copiedId === d.id ? 'Đã sao chép link rút gọn!' : 'Sao chép link rút gọn deal'"
+                >
+                  <Check v-if="copiedId === d.id" class="w-3.5 h-3.5" />
+                  <Copy v-else class="w-3.5 h-3.5" />
+                </button>
                 <button
                   v-if="d.status !== 'EXPIRED'"
                   @click="handleExpireNow(d)"

@@ -146,6 +146,47 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
+    setAuth(token: string, user: User) {
+      this.token = token;
+      this.user = user;
+      if (import.meta.client) {
+        Cookies.set('techdeal_token', token, { expires: 30 });
+        localStorage.setItem('techdeal_token', token);
+        if (this.user) {
+          localStorage.setItem('techdeal_user', JSON.stringify(this.user));
+        }
+      }
+    },
+
+    async loginWithGoogle(idToken: string): Promise<{ success: boolean; message?: string }> {
+      this.loading = true;
+      const config = useRuntimeConfig();
+      try {
+        const res = await $fetch<{ success: boolean; token?: string; user?: User; data?: { token?: string; user?: User }; message?: string }>(
+          `${config.public.apiUrl}/auth/google`,
+          {
+            method: 'POST',
+            body: { idToken, client: 'web' },
+          }
+        );
+
+        const token = res.token || res.data?.token;
+        const user = res.user || res.data?.user;
+
+        if (token && user) {
+          this.setAuth(token, user);
+          return { success: true };
+        } else {
+          return { success: false, message: res.message || 'Đăng nhập Google không thành công' };
+        }
+      } catch (err: any) {
+        const msg = err.data?.message || err.data?.error || err.message || 'Lỗi xác thực Google với máy chủ';
+        return { success: false, message: msg };
+      } finally {
+        this.loading = false;
+      }
+    },
+
     logout() {
       this.token = null;
       this.user = null;
@@ -157,3 +198,4 @@ export const useAuthStore = defineStore('auth', {
     },
   },
 });
+

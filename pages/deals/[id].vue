@@ -81,10 +81,37 @@ onBeforeUnmount(() => {
 });
 
 const copiedVoucher = ref(false);
+const copiedUrl = ref(false);
 const chartCanvasRef = ref<HTMLCanvasElement | null>(null);
 const priceHistoryLoading = ref(false);
 const priceHistoryData = ref<any>(null);
 let chartInstance: Chart | null = null;
+
+function copyDealUrl() {
+  if (import.meta.client && deal.value) {
+    const slug = deal.value.item_id || deal.value.id;
+    const url = `${window.location.origin}/${slug}`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(() => {
+        copiedUrl.value = true;
+        setTimeout(() => {
+          copiedUrl.value = false;
+        }, 2000);
+      });
+    } else {
+      const textarea = document.createElement('textarea');
+      textarea.value = url;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      copiedUrl.value = true;
+      setTimeout(() => {
+        copiedUrl.value = false;
+      }, 2000);
+    }
+  }
+}
 
 const { data, pending, error } = await useAsyncData(`shopee-deal-${id}`, () =>
   $fetch<{ success: boolean; data: { deal: any; related: any[] } }>(
@@ -183,11 +210,17 @@ function renderPriceChart(history: Array<{ date: string; price: string | number 
 
   const currentOriginalPrice = deal.value?.original_price || deal.value?.deal_price || 0;
 
-  if (!history || history.length === 0) {
+  // Lọc chỉ lấy các ngày có giá hợp lệ (> 0), loại bỏ ngày chưa có dữ liệu hoặc giá bằng 0
+  const validHistory = (history || []).filter(p => {
+    const price = Number(p.price);
+    return !isNaN(price) && price > 0 && p.date;
+  });
+
+  if (validHistory.length === 0) {
     chartInstance = new Chart(ctx, {
       type: 'line',
       data: {
-        labels: ['90 ngày trước', '45 ngày trước', 'Hôm nay'],
+        labels: ['90 ngày trước', '45 ngày trước', 'Gần nhất'],
         datasets: [{
           data: [currentOriginalPrice, currentOriginalPrice, currentOriginalPrice],
           borderColor: '#94a3b8',
@@ -212,7 +245,7 @@ function renderPriceChart(history: Array<{ date: string; price: string | number 
     return;
   }
 
-  const sortedHistory = [...history].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  const sortedHistory = [...validHistory].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   const labels = sortedHistory.map(p => {
     const parts = p.date.split('-');
     return parts.length === 3 ? `${parts[2]}/${parts[1]}` : p.date;
@@ -334,11 +367,19 @@ async function loadPriceHistory() {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
   timerInterval = setInterval(() => {
     now.value = Date.now();
   }, 1000);
-  loadPriceHistory();
+
+  // Nếu deal đã có sẵn prices_history từ D1 (api.techdeal.io.vn), vẽ biểu đồ ngay tức thì
+  if (deal.value?.prices_history && Array.isArray(deal.value.prices_history) && deal.value.prices_history.length > 0) {
+    await nextTick();
+    renderPriceChart(deal.value.prices_history);
+  } else {
+    // Fallback cho deal cũ chưa lưu prices_history trong DB D1
+    loadPriceHistory();
+  }
 });
 
 onBeforeUnmount(() => {
@@ -385,32 +426,56 @@ useHead({
     <!-- Main Detail Content -->
     <div v-else>
       
-      <!-- Breadcrumb -->
-      <nav class="flex items-center gap-1.5 sm:gap-2 text-xs text-zinc-500 mb-6 overflow-hidden whitespace-nowrap">
-        <NuxtLink to="/" class="hover:text-orange-500 shrink-0 whitespace-nowrap font-medium">Trang chủ</NuxtLink>
-        <span class="shrink-0 text-zinc-400">/</span>
-        <NuxtLink :to="`/?category=${deal.category_slug}`" class="hover:text-orange-500 shrink-0 whitespace-nowrap font-medium">
-          {{ getCategoryName(deal.category_slug) }}
-        </NuxtLink>
-        <span class="shrink-0 text-zinc-400">/</span>
-        <span class="text-zinc-800 dark:text-zinc-200 truncate font-semibold min-w-0 flex-1">{{ deal.title }}</span>
-      </nav>
+      <!-- Breadcrumb Bar + Copy Shortlink -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <nav class="flex items-center gap-1.5 sm:gap-2 text-xs text-zinc-500 overflow-hidden whitespace-nowrap">
+          <NuxtLink to="/" class="hover:text-orange-500 shrink-0 whitespace-nowrap font-medium">Trang chủ</NuxtLink>
+          <span class="shrink-0 text-zinc-400">/</span>
+          <NuxtLink :to="`/?category=${deal.category_slug}`" class="hover:text-orange-500 shrink-0 whitespace-nowrap font-medium">
+            {{ getCategoryName(deal.category_slug) }}
+          </NuxtLink>
+          <span class="shrink-0 text-zinc-400">/</span>
+          <span class="text-zinc-800 dark:text-zinc-200 truncate font-semibold min-w-0 max-w-[200px] sm:max-w-xs">{{ deal.title }}</span>
+        </nav>
+
+        <button
+          @click="copyDealUrl"
+          class="px-3.5 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:border-orange-500 hover:text-orange-600 dark:hover:text-orange-400 text-zinc-700 dark:text-zinc-200 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer shrink-0"
+          title="Sao chép link rút gọn để chia sẻ"
+        >
+          <Check v-if="copiedUrl" class="w-3.5 h-3.5 text-emerald-500" />
+          <Copy v-else class="w-3.5 h-3.5 text-orange-500" />
+          <span>{{ copiedUrl ? 'Đã sao chép link rút gọn!' : 'Sao chép link deal' }}</span>
+        </button>
+      </div>
 
       <!-- Top Section: Dual-Image Left + Info Right -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 mb-16">
         
         <!-- Left: Product Image -->
         <div class="lg:col-span-5 space-y-3">
-          <div class="relative aspect-square w-full bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 overflow-hidden shadow-sm flex items-center justify-center p-4">
+          <div :class="[
+            'relative aspect-square w-full bg-white dark:bg-zinc-900 rounded-3xl border overflow-hidden shadow-sm flex items-center justify-center p-4 transition-all',
+            isExpired 
+              ? 'border-zinc-300 dark:border-zinc-800 grayscale contrast-90 opacity-85' 
+              : 'border-zinc-200 dark:border-zinc-800'
+          ]">
             <img 
               :src="deal.product_image_url || '/placeholder.svg'" 
               :alt="deal.title"
-              class="w-full h-full object-contain rounded-2xl"
+              :class="['w-full h-full object-contain rounded-2xl transition-all duration-500', isExpired ? 'grayscale' : '']"
             />
 
-            <!-- Discount Overlay Badge -->
+            <!-- Expired Badge or Discount Overlay Badge -->
             <div 
-              v-if="discountPercent > 0"
+              v-if="isExpired"
+              class="absolute top-4 left-4 px-3 py-1.5 rounded-lg bg-zinc-800/90 text-zinc-300 font-extrabold text-xs shadow-lg flex items-center gap-1.5 backdrop-blur-sm"
+            >
+              <Clock class="w-4 h-4 text-zinc-400" />
+              <span>ĐÃ HẾT HẠN</span>
+            </div>
+            <div 
+              v-else-if="discountPercent > 0"
               class="absolute top-4 left-4 px-3 py-1 rounded-lg bg-gradient-to-r from-orange-600 to-red-600 text-white font-extrabold text-xs shadow-lg flex items-center gap-1.5"
             >
               <Flame class="w-4 h-4 animate-bounce" />
@@ -434,7 +499,7 @@ useHead({
               <span>{{ deal.shop_location }}</span>
             </div>
 
-            <div class="flex items-center gap-1 text-amber-500 font-bold ml-auto">
+            <div class="flex items-center gap-1 text-amber-500 font-bold ml-auto" :class="{ 'opacity-70': isExpired }">
               <Star class="w-4 h-4 fill-amber-400 text-amber-400" />
               <span>{{ deal.rating_star || '5.0' }}</span>
               <span class="text-zinc-400 font-normal">({{ deal.historical_sold }} đã bán)</span>
@@ -442,7 +507,10 @@ useHead({
           </div>
 
           <!-- Title -->
-          <h1 class="text-xl sm:text-2xl md:text-3xl font-black text-zinc-900 dark:text-white leading-snug">
+          <h1 :class="[
+            'text-xl sm:text-2xl md:text-3xl font-black leading-snug transition-colors',
+            isExpired ? 'text-zinc-600 dark:text-zinc-400' : 'text-zinc-900 dark:text-white'
+          ]">
             {{ deal.title }}
           </h1>
 
@@ -480,15 +548,27 @@ useHead({
           </div>
 
           <!-- Transparent Pricing Block -->
-          <div class="bg-gradient-to-br from-orange-500/10 via-amber-500/5 to-transparent border border-orange-200 dark:border-orange-900/50 rounded-3xl p-6 space-y-4">
+          <div :class="[
+            'border rounded-3xl p-6 space-y-4 transition-all',
+            isExpired 
+              ? 'bg-zinc-100/80 dark:bg-zinc-900/60 border-zinc-300 dark:border-zinc-800' 
+              : 'bg-gradient-to-br from-orange-500/10 via-amber-500/5 to-transparent border-orange-200 dark:border-orange-900/50'
+          ]">
             
             <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-4">
               <div>
-                <div class="text-xs font-bold text-orange-600 dark:text-orange-400 uppercase tracking-wider flex items-center gap-1">
-                  <Flame class="w-4 h-4" />
-                  <span>Giá Săn Sale (Sau Khi Áp Mã):</span>
+                <div :class="[
+                  'text-xs font-bold uppercase tracking-wider flex items-center gap-1',
+                  isExpired ? 'text-zinc-400' : 'text-orange-600 dark:text-orange-400'
+                ]">
+                  <Clock v-if="isExpired" class="w-4 h-4 text-zinc-400" />
+                  <Flame v-else class="w-4 h-4" />
+                  <span>{{ isExpired ? 'Giá Lúc Có Ưu Đãi (Đã Hết Hạn):' : 'Giá Săn Sale (Sau Khi Áp Mã):' }}</span>
                 </div>
-                <div class="text-3xl sm:text-4xl font-black text-red-600 dark:text-red-400 tracking-tight mt-1">
+                <div :class="[
+                  'text-3xl sm:text-4xl font-black tracking-tight mt-1',
+                  isExpired ? 'text-zinc-500 dark:text-zinc-400 line-through' : 'text-red-600 dark:text-red-400'
+                ]">
                   {{ formatPrice(deal.deal_price) }}
                 </div>
               </div>
@@ -497,14 +577,14 @@ useHead({
                 <div class="text-sm sm:text-base text-zinc-500 dark:text-zinc-400">
                   Giá shop ngày thường: <span class="line-through font-bold text-zinc-700 dark:text-zinc-300">{{ formatPrice(deal.original_price) }}</span>
                 </div>
-                <div v-if="savingsAmount > 0" class="text-sm sm:text-base font-bold text-emerald-600 dark:text-emerald-400">
-                  Tiết kiệm được: <span class="font-extrabold text-base sm:text-lg text-emerald-600 dark:text-emerald-400">{{ formatPrice(savingsAmount) }}</span>
+                <div v-if="savingsAmount > 0" :class="['text-sm sm:text-base font-bold', isExpired ? 'text-zinc-400' : 'text-emerald-600 dark:text-emerald-400']">
+                  Tiết kiệm được: <span :class="['font-extrabold text-base sm:text-lg', isExpired ? 'text-zinc-400 line-through' : 'text-emerald-600 dark:text-emerald-400']">{{ formatPrice(savingsAmount) }}</span>
                 </div>
               </div>
             </div>
 
             <!-- Reference 30 Days Price Bar (if available) -->
-            <div v-if="deal.avg_price_30d" class="pt-4 border-t border-orange-200/60 dark:border-orange-900/40 text-xs">
+            <div v-if="deal.avg_price_30d" class="pt-4 border-t border-zinc-200/60 dark:border-zinc-800 text-xs">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-zinc-500 mb-1">
                 <span>Giá TB 30 ngày qua: <strong class="text-zinc-800 dark:text-zinc-200">{{ formatPrice(deal.avg_price_30d) }}</strong></span>
                 <span class="text-emerald-600 dark:text-emerald-400 font-bold">✓ Đã kiểm tra độ tin cậy</span>
@@ -574,14 +654,29 @@ useHead({
                 <ArrowUpRight class="w-5 h-5 text-white" />
               </div>
             </a>
+
           </div>
 
           <!-- Meta Footnote -->
-          <div class="flex items-center justify-between text-[11px] text-zinc-400 pt-3 border-t border-zinc-100 dark:border-zinc-800">
-            <div class="flex items-center gap-1">
-              <Clock class="w-3.5 h-3.5" />
-              <span>Cập nhật: {{ formatDate(deal.published_at) }}</span>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400 pt-3 border-t border-zinc-100 dark:border-zinc-800">
+            <div class="flex items-center gap-2">
+              <div class="flex items-center gap-1">
+                <Clock class="w-3.5 h-3.5 text-zinc-400" />
+                <span>Cập nhật: {{ formatDate(deal.published_at) }}</span>
+              </div>
+              
+              <!-- Small Copy Shortlink Button -->
+              <button
+                @click="copyDealUrl"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-700/80 bg-zinc-50 hover:bg-zinc-100 dark:bg-zinc-800 dark:hover:bg-zinc-700/80 text-zinc-600 dark:text-zinc-300 hover:text-orange-600 dark:hover:text-orange-400 text-[10px] font-semibold transition-all cursor-pointer shadow-2xs"
+                title="Sao chép link rút gọn deal"
+              >
+                <Check v-if="copiedUrl" class="w-3 h-3 text-emerald-500" />
+                <Copy v-else class="w-3 h-3 text-orange-500" />
+                <span>{{ copiedUrl ? 'Đã chép' : 'Sao chép' }}</span>
+              </button>
             </div>
+
             <div class="flex items-center gap-1">
               <Eye class="w-3.5 h-3.5" />
               <span>{{ deal.view_count || 1 }} lượt xem</span>
