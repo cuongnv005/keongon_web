@@ -128,7 +128,7 @@ const targetExpiresTime = computed(() => {
     ? new Date(deal.value.published_at).getTime() 
     : (deal.value?.created_at ? new Date(deal.value.created_at).getTime() : 0);
   if (baseTime > 0) {
-    return baseTime + 48 * 3600 * 1000;
+    return baseTime + 24 * 3600 * 1000;
   }
   return 0;
 });
