@@ -17,7 +17,8 @@ import {
   Layers, 
   RefreshCw, 
   X, 
-  Check 
+  Check,
+  Clock
 } from 'lucide-vue-next';
 
 const authStore = useAuthStore();
@@ -50,6 +51,8 @@ const isModalOpen = ref(false);
 const isEditing = ref(false);
 const modalLoading = ref(false);
 const modalError = ref('');
+const expirePreset = ref('24');
+const customExpireAt = ref('');
 
 const formDeal = ref({
   id: '',
@@ -72,7 +75,23 @@ const formDeal = ref({
   affiliate_url: '',
   status: 'ACTIVE',
   is_featured: 0,
+  expires_at: '',
 });
+
+function onPresetChange() {
+  if (expirePreset.value === 'custom') {
+    if (!customExpireAt.value) {
+      const d = new Date(Date.now() + 24 * 3600 * 1000);
+      d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+      customExpireAt.value = d.toISOString().slice(0, 16);
+    }
+  } else {
+    const hours = Number(expirePreset.value) || 24;
+    const d = new Date(Date.now() + hours * 3600 * 1000);
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    customExpireAt.value = d.toISOString().slice(0, 16);
+  }
+}
 
 const categories = [
   { slug: 'phu-kien-cong-nghe', name: 'Phụ Kiện & Cáp Sạc' },
@@ -149,7 +168,12 @@ function openCreateModal() {
     affiliate_url: '',
     status: 'ACTIVE',
     is_featured: 0,
+    expires_at: '',
   };
+  expirePreset.value = '24';
+  const d = new Date(Date.now() + 24 * 3600 * 1000);
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  customExpireAt.value = d.toISOString().slice(0, 16);
   isModalOpen.value = true;
 }
 
@@ -157,6 +181,22 @@ function openEditModal(deal: any) {
   isEditing.value = true;
   modalError.value = '';
   formDeal.value = { ...deal };
+
+  if (deal.expires_at) {
+    const d = new Date(deal.expires_at);
+    if (!isNaN(d.getTime())) {
+      d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+      customExpireAt.value = d.toISOString().slice(0, 16);
+      expirePreset.value = 'custom';
+    } else {
+      expirePreset.value = '24';
+      onPresetChange();
+    }
+  } else {
+    expirePreset.value = '24';
+    onPresetChange();
+  }
+
   isModalOpen.value = true;
 }
 
@@ -164,6 +204,23 @@ async function handleSaveDeal() {
   if (!formDeal.value.title || !formDeal.value.item_id || !formDeal.value.deal_price || !formDeal.value.affiliate_url) {
     modalError.value = 'Vui lòng điền đủ Tiêu đề, Mã SP, Giá săn và Link Affiliate!';
     return;
+  }
+
+  // Xử lý thời hạn ưu đãi
+  if (expirePreset.value === 'custom') {
+    if (customExpireAt.value) {
+      const targetDate = new Date(customExpireAt.value);
+      if (isNaN(targetDate.getTime()) || targetDate.getTime() <= Date.now()) {
+        modalError.value = 'Thời gian kết thúc tự chọn phải lớn hơn thời điểm hiện tại!';
+        return;
+      }
+      formDeal.value.expires_at = targetDate.toISOString();
+    } else {
+      formDeal.value.expires_at = new Date(Date.now() + 24 * 3600 * 1000).toISOString();
+    }
+  } else {
+    const hours = Number(expirePreset.value) || 24;
+    formDeal.value.expires_at = new Date(Date.now() + hours * 3600 * 1000).toISOString();
   }
 
   modalLoading.value = true;
@@ -196,6 +253,22 @@ async function handleSaveDeal() {
     modalError.value = err.data?.error || err.message || 'Lỗi kết nối máy chủ.';
   } finally {
     modalLoading.value = false;
+  }
+}
+
+async function handleExpireNow(deal: any) {
+  if (!confirm(`Bạn có chắc chắn muốn đánh dấu deal "${deal.title}" hết hạn ngay lập tức?`)) return;
+  try {
+    deal.status = 'EXPIRED';
+    await $fetch(`${config.public.apiUrl}/admin/shopee-deals/${deal.id}/toggle`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${authStore.token}` },
+      body: { field: 'status', value: 'EXPIRED' },
+    });
+    fetchStats();
+    fetchDeals();
+  } catch (e: any) {
+    alert('Lỗi cập nhật: ' + (e.data?.error || e.message));
   }
 }
 
@@ -488,7 +561,15 @@ useHead({
               </td>
 
               <!-- Actions -->
-              <td class="py-3 px-4 text-right space-x-1">
+              <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+                <button
+                  v-if="d.status !== 'EXPIRED'"
+                  @click="handleExpireNow(d)"
+                  class="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 text-amber-600 dark:text-amber-400 transition-colors cursor-pointer"
+                  title="Bấm để deal hết hạn ngay lập tức"
+                >
+                  <Clock class="w-3.5 h-3.5" />
+                </button>
                 <button
                   @click="openEditModal(d)"
                   class="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 text-zinc-700 dark:text-zinc-300 transition-colors cursor-pointer"
@@ -617,6 +698,26 @@ useHead({
                 <option value="HIDDEN">HIDDEN (Đang ẩn)</option>
                 <option value="EXPIRED">EXPIRED (Hết hạn)</option>
               </select>
+            </div>
+
+            <!-- Thời hạn ưu đãi -->
+            <div class="sm:col-span-2">
+              <label class="block font-bold text-zinc-700 dark:text-zinc-300 mb-1">⏱️ Thời Hạn Ưu Đãi (Tối đa 24 giờ)</label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <select v-model="expirePreset" @change="onPresetChange" class="w-full bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-zinc-900 dark:text-white focus:outline-none focus:border-orange-500 font-bold">
+                  <option value="24">1 ngày (24 giờ) - Mặc định</option>
+                  <option value="12">12 tiếng</option>
+                  <option value="6">6 tiếng</option>
+                  <option value="1">1 tiếng</option>
+                  <option value="custom">⏱️ Tự nhập thời gian kết thúc...</option>
+                </select>
+                <input 
+                  v-if="expirePreset === 'custom'" 
+                  v-model="customExpireAt" 
+                  type="datetime-local" 
+                  class="w-full bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-zinc-900 dark:text-white focus:outline-none focus:border-orange-500 font-mono" 
+                />
+              </div>
             </div>
 
             <div class="sm:col-span-2">
