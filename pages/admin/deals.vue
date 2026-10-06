@@ -137,6 +137,21 @@ function formatPrice(val?: number) {
   return new Intl.NumberFormat('vi-VN').format(val) + ' VNĐ';
 }
 
+function formatCurrencyString(val: number | string | undefined | null): string {
+  if (val === undefined || val === null || val === '') return '';
+  const num = typeof val === 'number' ? val : parseInt(String(val).replace(/\D/g, ''), 10);
+  if (isNaN(num) || num === 0) return '';
+  return new Intl.NumberFormat('vi-VN').format(num);
+}
+
+function handlePriceInput(field: 'deal_price' | 'original_price', event: Event) {
+  const input = event.target as HTMLInputElement;
+  const raw = input.value.replace(/\D/g, '');
+  const num = raw ? parseInt(raw, 10) : 0;
+  formDeal.value[field] = num;
+  input.value = num > 0 ? new Intl.NumberFormat('vi-VN').format(num) : '';
+}
+
 async function fetchStats() {
   try {
     const res = await $fetch<any>(`${config.public.apiUrl}/admin/shopee-deals/stats`, {
@@ -701,12 +716,33 @@ useHead({
 
             <div>
               <label class="block font-bold text-zinc-700 dark:text-zinc-300 mb-1">Giá Săn Sale (Sau khi áp mã) *</label>
-              <input v-model.number="formDeal.deal_price" type="number" class="w-full bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-red-600 font-black focus:outline-none focus:border-orange-500" required />
+              <div class="relative">
+                <input 
+                  :value="formatCurrencyString(formDeal.deal_price)" 
+                  @input="handlePriceInput('deal_price', $event)" 
+                  type="text" 
+                  inputmode="numeric" 
+                  placeholder="VD: 100.500" 
+                  class="w-full bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2 pr-12 text-red-600 font-black focus:outline-none focus:border-orange-500" 
+                  required 
+                />
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-zinc-400 select-none">VNĐ</span>
+              </div>
             </div>
 
             <div>
               <label class="block font-bold text-zinc-700 dark:text-zinc-300 mb-1">Giá Gốc Niêm Yết Của Shop</label>
-              <input v-model.number="formDeal.original_price" type="number" class="w-full bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-zinc-900 dark:text-white focus:outline-none focus:border-orange-500" />
+              <div class="relative">
+                <input 
+                  :value="formatCurrencyString(formDeal.original_price)" 
+                  @input="handlePriceInput('original_price', $event)" 
+                  type="text" 
+                  inputmode="numeric" 
+                  placeholder="VD: 250.000" 
+                  class="w-full bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2 pr-12 text-zinc-900 dark:text-white font-bold focus:outline-none focus:border-orange-500" 
+                />
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-zinc-400 select-none">VNĐ</span>
+              </div>
             </div>
 
             <div>
