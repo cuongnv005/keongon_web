@@ -20,6 +20,12 @@ export default defineNuxtConfig({
     '@pinia/nuxt'
   ],
 
+  nitro: {
+    preset:
+      (process.env.NITRO_PRESET as any) ||
+      (process.env.CF_PAGES === '1' ? 'cloudflare-pages' : undefined)
+  },
+
   vite: {
     plugins: [
       tailwindcss()
